@@ -11,7 +11,8 @@
     "scraper": "npx ts-node --project tsconfig.scripts.json scripts/scraper.ts",
     "seed": "npx ts-node --project tsconfig.scripts.json prisma/seed.ts",
     "logo": "npx ts-node --project tsconfig.scripts.json scripts/aplicar-logo.ts",
-    "recuperar": "npx ts-node --project tsconfig.scripts.json scripts/recuperar-imagenes.ts"
+    "recuperar": "npx ts-node --project tsconfig.scripts.json scripts/recuperar-imagenes.ts",
+    "auditar-viena": "npx ts-node --project tsconfig.scripts.json scripts/auditar-viena.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.97.1",

@@ -1,0 +1,71 @@
+// Auditoría: que "Viena" no se vea en ningún lado de la tienda.
+//
+// Revisa todos los productos visibles:
+//   1. Fotos del proveedor: les pone el sello igual que la tienda
+//      (lib/selloViena.ts) y vuelve a buscar el logo en la foto sellada.
+//   2. Textos: nombre y descripción no pueden decir "Viena".
+// Si encuentra algo, lo lista y termina con error (código 1).
+//
+//   npm run auditar-viena
+import * as fs from "fs";
+import * as path from "path";
+
+fs.readFileSync(path.join(__dirname, "../.env.local"), "utf-8").split("\n").forEach((line) => {
+  const [k, ...v] = line.split("=");
+  if (k?.trim() && v.length && !process.env[k.trim()]) process.env[k.trim()] = v.join("=").trim().replace(/^"(.*)"$/, "$1");
+});
+
+(async () => {
+  const { prisma } = await import("../lib/prisma");
+  const { aplicarSello, medirLogo } = await import("../lib/selloViena");
+  const sello = fs.readFileSync(path.join(__dirname, "../public/sello-outlet.png"));
+
+  const productos = await prisma.producto.findMany({
+    where: { disponible: true, oculto_manual: false },
+    select: { id: true, nombre: true, descripcion: true, imagen_url: true },
+  });
+
+  const problemas: string[] = [];
+
+  // Textos
+  for (const p of productos) {
+    if (/viena/i.test(p.nombre)) problemas.push(`#${p.id} nombre dice Viena: ${p.nombre}`);
+    if (p.descripcion && /viena/i.test(p.descripcion)) problemas.push(`#${p.id} descripción dice Viena: ${p.nombre}`);
+  }
+
+  // Fotos del proveedor
+  const fotos = productos.filter((p) => p.imagen_url.includes("vienamuebles.com"));
+  let i = 0;
+  let revisadas = 0;
+  let sinBajar = 0;
+  const trabajador = async () => {
+    while (i < fotos.length) {
+      const p = fotos[i++];
+      try {
+        const r = await fetch(p.imagen_url, {
+          headers: { "User-Agent": "Mozilla/5.0", Referer: "https://vienamuebles.com/" },
+        });
+        if (!r.ok) {
+          sinBajar++;
+          continue;
+        }
+        const sellada = await aplicarSello(Buffer.from(await r.arrayBuffer()), sello);
+        const resto = await medirLogo(sellada);
+        if (resto.seguro) problemas.push(`#${p.id} la foto sellada todavía muestra el logo (${resto.lado}): ${p.nombre}`);
+        revisadas++;
+        if (revisadas % 100 === 0) console.log(`  ${revisadas} / ${fotos.length} fotos`);
+      } catch {
+        sinBajar++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, trabajador));
+  await prisma.$disconnect();
+
+  console.log(`\nProductos visibles: ${productos.length} · fotos del proveedor revisadas: ${revisadas}` + (sinBajar ? ` · no se pudieron bajar: ${sinBajar}` : ""));
+  if (problemas.length) {
+    console.log(`\n❌ Se encontró Viena en ${problemas.length} lugar(es):\n` + problemas.join("\n"));
+    process.exit(1);
+  }
+  console.log("✅ Viena no aparece en ningún lado.");
+})();
