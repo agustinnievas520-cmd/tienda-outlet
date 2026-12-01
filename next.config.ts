@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/historia/[id]": ["./lib/fonts/**", "./public/logo-casa-icono.png", "./public/logo-casa-texto.png", "./public/sello-outlet.png"],
     "/api/historia-iphone/[id]": ["./lib/fonts/**", "./public/logo-casa-icono.png", "./public/logo-casa-texto.png", "./public/iphones/**"],
+    "/api/historia-android/[id]": ["./lib/fonts/**", "./public/logo-casa-icono.png", "./public/logo-casa-texto.png", "./public/android/**"],
     "/api/imagen": ["./public/sello-outlet.png"],
     "/api/admin/imagen/[id]": ["./public/sello-outlet.png"],
   },

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { calcularOpcionesFinanciamiento, formatearPrecio } from "@/lib/calculos";
 import { IPHONES_USADOS, ORDEN_MODELOS } from "@/lib/data/iphonesUsados";
+import { ANDROID_NUEVOS, ORDEN_MARCAS } from "@/lib/data/androidNuevos";
 
 interface Producto {
   id: number;
@@ -34,6 +35,31 @@ const IPHONES_PANEL: Producto[] = IPHONES_USADOS.filter((p) => p.disponible)
     historia: `/api/historia-iphone/${p.id}`,
     linea: `Entrega ${formatearPrecio(p.entrega)} · 16 x ${formatearPrecio(p.semanal)} semanal`,
   }));
+
+// Los Android nuevos también están acá mismo, con ids desde -1001 hacia abajo
+// para no chocar con los iPhone (-1, -2, …) ni con los productos de la base.
+const CAT_ANDROID = "📱 Android Nuevos";
+const ANDROID_PANEL: Producto[] = ANDROID_NUEVOS.filter((p) => p.disponible)
+  .sort((a, b) => ORDEN_MARCAS.indexOf(a.marca) - ORDEN_MARCAS.indexOf(b.marca) || a.entrega - b.entrega)
+  .map((p, i) => ({
+    id: -(1001 + i),
+    nombre: `${p.modelo} ${p.almacenamiento} · ${p.ram} RAM · Nuevo`,
+    categoria: CAT_ANDROID,
+    precio_costo: 0,
+    imagen_url: "",
+    foto: p.foto,
+    historia: `/api/historia-android/${p.id}`,
+    linea: `Entrega ${formatearPrecio(p.entrega)} · 16 x ${formatearPrecio(p.semanal)} semanal`,
+  }));
+
+const androidsQueCoinciden = (q: string) => {
+  const t = q.trim().toLowerCase();
+  return t ? ANDROID_PANEL.filter((p) => p.nombre.toLowerCase().includes(t)) : ANDROID_PANEL;
+};
+
+// Nombre del archivo de la historia (los iPhone y los Android llevan su sufijo)
+const nombreArchivo = (p: Producto) =>
+  `outlet-hogar-${Math.abs(p.id)}${p.id <= -1000 ? "-android" : p.id < 0 ? "-iphone" : ""}.png`;
 
 const urlHistoria = (p: Producto, codigo: string) =>
   `${p.historia ?? `/api/historia/${p.id}`}?v=${encodeURIComponent(codigo)}`;
@@ -127,6 +153,14 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         setCargando(false);
         return;
       }
+      // Android nuevos: tampoco están en la base
+      if (categoria === CAT_ANDROID) {
+        setProductos(androidsQueCoinciden(busqueda));
+        setTotalPaginas(1);
+        setPagina(1);
+        setCargando(false);
+        return;
+      }
       setCargando(true);
       try {
         const params = new URLSearchParams({ pagina: String(paginaPedida) });
@@ -137,7 +171,13 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         const data = await res.json();
         if (nro !== pedidoActual.current) return; // llegó una búsqueda más nueva
         // Si buscan "iphone" en Todas, los iPhone usados aparecen primero
-        const extra = paginaPedida === 1 && !categoria && /iphone/i.test(busqueda) ? iphonesQueCoinciden(busqueda) : [];
+        const extraIphone = paginaPedida === 1 && !categoria && /iphone/i.test(busqueda) ? iphonesQueCoinciden(busqueda) : [];
+        // Y si buscan un Android (marca o modelo), los Android nuevos que coinciden
+        const extraAndroid =
+          paginaPedida === 1 && !categoria && /android|samsung|galaxy|motorola|moto ?g\d|xiaomi|redmi|infinix/i.test(busqueda)
+            ? androidsQueCoinciden(busqueda)
+            : [];
+        const extra = [...extraIphone, ...extraAndroid];
         setProductos((prev) => (reemplazar ? [...extra, ...data.productos] : [...prev, ...data.productos]));
         setTotalPaginas(data.totalPaginas ?? 1);
         setPagina(paginaPedida);
@@ -172,7 +212,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         const res = await fetch(urlHistoria(p, vendedor.codigo));
         if (!res.ok) throw new Error();
         const blob = await res.blob();
-        const archivo = new File([blob], `outlet-hogar-${Math.abs(p.id)}${p.id < 0 ? "-iphone" : ""}.png`, { type: "image/png" });
+        const archivo = new File([blob], nombreArchivo(p), { type: "image/png" });
         setSel((s) =>
           s && s.producto.id === p.id
             ? { ...s, estado: "listo", url: URL.createObjectURL(blob), archivo, blob }
@@ -230,7 +270,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
             const res = await fetch(urlHistoria(p, vendedor.codigo));
             if (!res.ok) throw new Error();
             const blob = await res.blob();
-            archivo = new File([blob], `outlet-hogar-${Math.abs(p.id)}${p.id < 0 ? "-iphone" : ""}.png`, { type: "image/png" });
+            archivo = new File([blob], nombreArchivo(p), { type: "image/png" });
           } catch {
             archivo = null;
           }
@@ -315,7 +355,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
     // ids negativos = iPhone usados (están acá mismo, no en la base)
     const buscar = (n: number): Promise<Producto | null> =>
       n < 0
-        ? Promise.resolve(IPHONES_PANEL.find((p) => p.id === n) ?? null)
+        ? Promise.resolve([...IPHONES_PANEL, ...ANDROID_PANEL].find((p) => p.id === n) ?? null)
         : fetch(`/api/productos/${n}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const id = Number(params.get("p"));
     if (id) {
@@ -437,7 +477,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
             className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-base outline-none focus:border-[#C9994F]"
           />
           <div className="flex gap-2 overflow-x-auto mt-2 pb-1">
-            {["", CAT_IPHONE, ...categorias].map((c) => (
+            {["", CAT_IPHONE, CAT_ANDROID, ...categorias].map((c) => (
               <button
                 key={c || "todas"}
                 onClick={() => setCategoria(c)}
