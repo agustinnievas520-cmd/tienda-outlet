@@ -634,6 +634,28 @@ export default function AdminPage() {
           ))}
         </div>
 
+        {/* Aviso: la sincronización automática no corre hace más de un día */}
+        {(() => {
+          if (logs.length === 0) return null;
+          const horas = (Date.now() - new Date(logs[0].fecha).getTime()) / 3_600_000;
+          if (horas < 26) return null;
+          return (
+            <div className="mb-6 flex flex-wrap items-center gap-3 bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3 text-sm">
+              <span className="text-lg">⚠️</span>
+              <p className="flex-1 min-w-[200px]">
+                <strong>La sincronización automática no corre desde el {formatearFecha(logs[0].fecha)}</strong>: los
+                precios y el stock pueden estar desactualizados.
+              </p>
+              <button
+                onClick={() => setSeccionActiva("sync")}
+                className="flex-shrink-0 bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-1.5 rounded-lg"
+              >
+                Ir a Sincronización
+              </button>
+            </div>
+          );
+        })()}
+
         {/* ═══════════ SECCIÓN: CONFIGURACIÓN ═══════════ */}
         {seccionActiva === "config" && (
           <div className="bg-white rounded-2xl shadow-sm p-6 max-w-xl">
@@ -1188,7 +1210,7 @@ export default function AdminPage() {
               </button>
 
               <p className="text-sm text-gray-500 mt-3">
-                La tienda se actualiza sola todos los días a las 6 de la mañana: productos nuevos, precios,
+                La tienda se actualiza sola todos los días a las 6 de la mañana y, de respaldo, a las 18: productos nuevos, precios,
                 stock y lo que Viena ya no tiene. Los productos que ocultás a mano o que no tienen foto no se
                 vuelven a mostrar solos.
               </p>

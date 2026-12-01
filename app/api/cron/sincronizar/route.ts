@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sincronizar, GRUPOS } from "@/lib/sincronizar";
 
-// Sincronización diaria con Viena. Vercel la llama sola todas las mañanas
-// (ver vercel.json), un grupo de categorías por llamada para no pasar el
+// Sincronización diaria con Viena. Vercel la llama sola dos veces por día
+// (ver vercel.json): a las 6 y a las 18 (hora argentina). La de la tarde es
+// de respaldo, por si la de la mañana no corrió o falló (Vercel no reintenta).
+// Va un grupo de categorías por llamada para no pasar el
 // tiempo máximo. Cualquiera puede llamarla, pero cada grupo corre como mucho
 // una vez cada 6 horas (así nadie puede cargar de pedidos al proveedor).
 // Desde el admin (con la contraseña) se puede forzar.
