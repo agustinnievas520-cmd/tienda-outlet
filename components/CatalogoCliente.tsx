@@ -244,7 +244,7 @@ export default function CatalogoCliente({ whatsappNumero, whatsappNumero2 = "", 
             className="mb-6 flex items-center gap-4 bg-[#F3EADC] border border-[#C9994F]/40 rounded-2xl p-4 hover:border-[#C9994F] transition-colors"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/android/galaxy-a17.webp" alt="" className="w-16 h-16 object-contain bg-white rounded-xl flex-shrink-0" />
+            <img src="/android/galaxy-a17-lte.webp" alt="" className="w-16 h-16 object-contain bg-white rounded-xl flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold tracking-widest text-[#A67A3A]">TECNOLOGÍA</p>
               <p className="text-lg font-semibold text-[#3B2A1E] leading-tight">Android Nuevos</p>

@@ -36,25 +36,29 @@ const IPHONES_PANEL: Producto[] = IPHONES_USADOS.filter((p) => p.disponible)
     linea: `Entrega ${formatearPrecio(p.entrega)} · 16 x ${formatearPrecio(p.semanal)} semanal`,
   }));
 
-// Los Android nuevos también están acá mismo, con ids desde -1001 hacia abajo
-// para no chocar con los iPhone (-1, -2, …) ni con los productos de la base.
+// Los Android nuevos también están acá mismo. Su id es el código del
+// proveedor en negativo (-13255, …): no cambia aunque cambie la lista y no
+// choca con los iPhone (-1, -2, …) ni con los productos de la base.
 const CAT_ANDROID = "📱 Android Nuevos";
 const ANDROID_PANEL: Producto[] = ANDROID_NUEVOS.filter((p) => p.disponible)
-  .sort((a, b) => ORDEN_MARCAS.indexOf(a.marca) - ORDEN_MARCAS.indexOf(b.marca) || a.entrega - b.entrega)
-  .map((p, i) => ({
-    id: -(1001 + i),
+  .sort((a, b) => ORDEN_MARCAS.indexOf(a.marca) - ORDEN_MARCAS.indexOf(b.marca) || a.contado - b.contado)
+  .map((p) => ({
+    id: -Number(p.codigo),
     nombre: `${p.modelo} ${p.almacenamiento} · ${p.ram} RAM · Nuevo`,
     categoria: CAT_ANDROID,
     precio_costo: 0,
     imagen_url: "",
+    codigo: p.codigo,
     foto: p.foto,
-    historia: `/api/historia-android/${p.id}`,
-    linea: `Entrega ${formatearPrecio(p.entrega)} · 16 x ${formatearPrecio(p.semanal)} semanal`,
+    historia: `/api/historia-android/${p.codigo}`,
+    linea: `Contado ${formatearPrecio(p.contado)} · Entrega ${formatearPrecio(p.entrega)}`,
   }));
 
 const androidsQueCoinciden = (q: string) => {
   const t = q.trim().toLowerCase();
-  return t ? ANDROID_PANEL.filter((p) => p.nombre.toLowerCase().includes(t)) : ANDROID_PANEL;
+  return t
+    ? ANDROID_PANEL.filter((p) => p.nombre.toLowerCase().includes(t) || p.codigo === t)
+    : ANDROID_PANEL;
 };
 
 // Nombre del archivo de la historia (los iPhone y los Android llevan su sufijo)
@@ -174,7 +178,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         const extraIphone = paginaPedida === 1 && !categoria && /iphone/i.test(busqueda) ? iphonesQueCoinciden(busqueda) : [];
         // Y si buscan un Android (marca o modelo), los Android nuevos que coinciden
         const extraAndroid =
-          paginaPedida === 1 && !categoria && /android|samsung|galaxy|motorola|moto ?g\d|xiaomi|redmi|infinix/i.test(busqueda)
+          paginaPedida === 1 && !categoria && /android|samsung|galaxy|motorola|moto ?g\d|xiaomi|redmi|infinix|^\s*\d{5}\s*$/i.test(busqueda)
             ? androidsQueCoinciden(busqueda)
             : [];
         const extra = [...extraIphone, ...extraAndroid];

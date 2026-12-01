@@ -22,8 +22,8 @@ import {
 } from "@/lib/historiaEstilo";
 
 // Historia 1080x1920 para los Android nuevos: mismo diseño negro y dorado que
-// la de los iPhone usados, con los valores fijos de la lista (entrega y
-// 16/8/4 cuotas).
+// la de los productos, con los valores fijos de la lista (contado, entrega y
+// 16/8/4 cuotas). El id de la URL es el código del proveedor.
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ async function foto(rel: string): Promise<string | null> {
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = ANDROID_NUEVOS.find((x) => x.id === id && x.disponible);
+  const p = ANDROID_NUEVOS.find((x) => x.codigo === id && x.disponible);
   if (!p) return new Response("Equipo no encontrado", { status: 404 });
   const v = request.nextUrl.searchParams.get("v") ?? undefined;
 
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           style={{
             display: "flex",
             marginTop: 10,
-            fontSize: p.modelo.length > 20 ? 58 : 68,
+            fontSize: p.modelo.length > 24 ? 52 : p.modelo.length > 20 ? 58 : 68,
             fontWeight: 600,
             letterSpacing: -1,
             lineHeight: 1.1,
@@ -91,10 +91,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         >
           {p.modelo}
         </div>
-        <Pastilla texto={`${p.almacenamiento} · ${p.ram} RAM · Nuevo`} />
+        <Pastilla texto={`${p.almacenamiento} · ${p.ram} RAM · Nuevo · Cód. ${p.codigo}`} />
 
         <div style={{ display: "flex", flexDirection: "column", width: "100%", gap: 18, marginTop: 26 }}>
-          <div style={{ display: "flex" }}>
+          <div style={{ display: "flex", gap: 18 }}>
+            <RecuadroPrecio titulo="PRECIO CONTADO" valor={p.contado} />
             <RecuadroPrecio titulo="ENTREGA INICIAL" valor={p.entrega} dorado />
           </div>
           <Cuotas opciones={opciones} />

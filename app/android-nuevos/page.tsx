@@ -38,8 +38,8 @@ const anclaMarca = (m: string) => m.toLowerCase().replace(/\s+/g, "-");
 function Tarjeta({ p, whatsapp }: { p: AndroidNuevo; whatsapp: string }) {
   const nombre = `${p.modelo} ${p.almacenamiento} / ${p.ram} RAM`;
   const mensaje =
-    `¡Hola! Quiero consultar disponibilidad del ${nombre} (nuevo). ` +
-    `Entrega inicial ${formatearPrecio(p.entrega)}. ¿Está disponible?`;
+    `¡Hola! Quiero consultar disponibilidad del ${nombre} (nuevo, cód. ${p.codigo}). ` +
+    `Contado ${formatearPrecio(p.contado)} o entrega inicial ${formatearPrecio(p.entrega)}. ¿Está disponible?`;
   const urlWA = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
 
   return (
@@ -60,6 +60,7 @@ function Tarjeta({ p, whatsapp }: { p: AndroidNuevo; whatsapp: string }) {
         <p className="text-sm text-[#5A4530] mt-0.5">
           {p.almacenamiento} · {p.ram} RAM
         </p>
+        <p className="text-[11px] text-gray-400 font-mono mt-0.5">Cód. {p.codigo}</p>
 
         <div className="flex flex-wrap gap-1.5 mt-3 text-xs">
           <span className="bg-[#F3EADC] text-[#3B2A1E] px-2.5 py-1 rounded-full">💾 {p.almacenamiento}</span>
@@ -67,12 +68,19 @@ function Tarjeta({ p, whatsapp }: { p: AndroidNuevo; whatsapp: string }) {
           <span className="bg-[#F3EADC] text-[#3B2A1E] px-2.5 py-1 rounded-full">📦 Equipo nuevo</span>
         </div>
 
-        <div className="mt-4 rounded-2xl bg-[#C9994F] text-white px-4 py-3">
+        {/* Contado: separado y en otro color que la financiación */}
+        <div className="mt-4 rounded-2xl border-2 border-[#3B2A1E] px-4 py-2.5 flex items-baseline justify-between gap-2">
+          <p className="text-[11px] font-bold tracking-widest text-[#3B2A1E]">PRECIO DE CONTADO</p>
+          <p className="text-2xl font-bold leading-tight text-[#3B2A1E]">{formatearPrecio(p.contado)}</p>
+        </div>
+
+        <p className="text-[11px] font-bold tracking-widest text-[#A67A3A] mt-4 mb-1.5">O FINANCIADO SOLO CON DNI</p>
+        <div className="rounded-2xl bg-[#C9994F] text-white px-4 py-3">
           <p className="text-[11px] font-bold tracking-widest opacity-90">ENTREGA INICIAL</p>
           <p className="text-2xl font-bold leading-tight">{formatearPrecio(p.entrega)}</p>
         </div>
 
-        <p className="text-xs font-semibold text-[#A67A3A] mt-4 mb-1.5">Y el resto en cuotas, elegí cómo pagar:</p>
+        <p className="text-xs font-semibold text-[#A67A3A] mt-3 mb-1.5">Y el resto en cuotas, elegí cómo pagar:</p>
         <ul className="text-sm text-[#3B2A1E] divide-y divide-[#F3EADC] border border-[#F3EADC] rounded-xl">
           <li className="flex justify-between px-3 py-2">
             <span>16 cuotas semanales</span>
@@ -118,7 +126,7 @@ export default async function AndroidNuevosPage({ searchParams }: { searchParams
   const disponibles = ANDROID_NUEVOS.filter((p) => p.disponible);
   const grupos = ORDEN_MARCAS.map((m) => ({
     marca: m,
-    equipos: disponibles.filter((p) => p.marca === m).sort((a, b) => a.entrega - b.entrega || a.mensual - b.mensual),
+    equipos: disponibles.filter((p) => p.marca === m).sort((a, b) => a.contado - b.contado),
   })).filter((g) => g.equipos.length > 0);
 
   return (
@@ -138,9 +146,9 @@ export default async function AndroidNuevosPage({ searchParams }: { searchParams
           </nav>
           <h1 className="text-4xl sm:text-5xl font-semibold text-[#3B2A1E] mt-3">Android Nuevos</h1>
           <p className="text-[#5A4530] mt-2 max-w-2xl">
-            Samsung, Motorola, Xiaomi e Infinix <strong className="text-[#3B2A1E]">nuevos</strong>. Pagás una entrega inicial y
-            el resto en <strong className="text-[#3B2A1E]">4 meses</strong>: semanal, quincenal o mensual,{" "}
-            <strong className="text-[#3B2A1E]">solo con DNI</strong>.
+            Samsung, Motorola, Xiaomi e Infinix <strong className="text-[#3B2A1E]">nuevos</strong>. Pagalos de contado o
+            con una entrega inicial y el resto en <strong className="text-[#3B2A1E]">4 meses</strong>: semanal, quincenal o
+            mensual, <strong className="text-[#3B2A1E]">solo con DNI</strong>.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 text-xs bg-white border border-[#EADBC4] rounded-full px-3 py-1.5 text-[#5A4530]">
             <span className="w-2 h-2 rounded-full bg-[#25D366]" />
@@ -173,7 +181,7 @@ export default async function AndroidNuevosPage({ searchParams }: { searchParams
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {g.equipos.map((p) => (
-                <Tarjeta key={p.id} p={p} whatsapp={whatsapp} />
+                <Tarjeta key={p.codigo} p={p} whatsapp={whatsapp} />
               ))}
             </div>
           </section>
