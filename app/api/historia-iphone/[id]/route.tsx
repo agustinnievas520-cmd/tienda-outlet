@@ -5,7 +5,7 @@ import fs from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { resolverWhatsapp, esCodigoVendedor, limpiarNumero } from "@/lib/whatsapp";
-import { GARANTIA_DIAS, IPHONES_USADOS } from "@/lib/data/iphonesUsados";
+import { GARANTIA_DIAS, EQUIPOS_APPLE, textoBateria } from "@/lib/data/iphonesUsados";
 import {
   W,
   H,
@@ -21,9 +21,10 @@ import {
   BotonWhatsapp,
 } from "@/lib/historiaEstilo";
 
-// Historia 1080x1920 para los iPhone usados: mismo diseño negro y dorado que
-// la de los productos, con los valores fijos de la lista (entrega y 16/8/4
-// cuotas).
+// Historia 1080x1920 para los equipos Apple (iPhone usados, iPad y Apple
+// Watch): mismo diseño negro y dorado que la de los productos, con los valores
+// fijos de la lista (contado, entrega y 16/8/4 cuotas), la garantía de cada
+// equipo, su observación si la tiene y el aviso de "ingresando".
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ async function foto(rel: string): Promise<string | null> {
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = IPHONES_USADOS.find((x) => x.id === id && x.disponible);
+  const p = EQUIPOS_APPLE.find((x) => x.id === id && x.disponible);
   if (!p) return new Response("Equipo no encontrado", { status: 404 });
   const v = request.nextUrl.searchParams.get("v") ?? undefined;
 
@@ -63,16 +64,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     { titulo: "MENSUAL", cuota: p.mensual, detalle: "4 cuotas mensuales" },
   ];
 
+  const bateria = textoBateria(p);
+  const segundaLinea = [bateria, p.conCaja ? "Con caja" : "Sin caja"].filter(Boolean).join(" · ");
+  // Cada renglón extra (observación) achica la foto para que todo entre
+  const altoFoto = p.observacion ? 400 : 460;
+
   return new ImageResponse(
     (
       <Lienzo logoSrc={logoSrc}>
-        <Etiquetas icono={<Escudo size={56} />} texto={`${GARANTIA_DIAS} DÍAS DE GARANTÍA`} />
+        <Etiquetas
+          icono={<Escudo size={56} />}
+          texto={p.garantia === "oficial" ? "GARANTÍA OFICIAL" : `${GARANTIA_DIAS} DÍAS DE GARANTÍA`}
+        />
 
         {/* Foto */}
-        <div style={{ display: "flex", width: 940, height: 520, alignItems: "center", justifyContent: "center", marginTop: 18 }}>
+        <div style={{ display: "flex", width: 940, height: altoFoto, alignItems: "center", justifyContent: "center", marginTop: 18 }}>
           {fotoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fotoSrc} alt="" style={{ maxWidth: 760, maxHeight: 500, objectFit: "contain" }} />
+            <img src={fotoSrc} alt="" style={{ maxWidth: 760, maxHeight: altoFoto - 20, objectFit: "contain" }} />
           ) : (
             <div style={{ display: "flex", fontSize: 40, color: "#9ca3af" }}>Sin imagen</div>
           )}
@@ -80,17 +89,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
         {/* Modelo y datos del equipo */}
         <div style={{ display: "flex", marginTop: 10, fontSize: 68, fontWeight: 600, letterSpacing: -1, lineHeight: 1.1 }}>
-          {`${p.modelo} usado`}
+          {p.tipo === "iPhone" ? `${p.modelo} usado` : p.modelo}
         </div>
-        <Pastilla texto={`${p.capacidad} · ${p.color} · Batería ${p.bateria}% · ${p.conCaja ? "Con caja" : "Sin caja"}`} />
+        <Pastilla texto={`${p.capacidad} · ${p.color}`} />
+        <Pastilla texto={segundaLinea} />
+        {p.observacion && <Pastilla texto={`⚠ ${p.observacion}`} />}
 
         <div style={{ display: "flex", flexDirection: "column", width: "100%", gap: 18, marginTop: 26 }}>
-          <div style={{ display: "flex" }}>
+          <div style={{ display: "flex", gap: 18 }}>
+            <RecuadroPrecio titulo="PRECIO CONTADO" valor={p.contado} />
             <RecuadroPrecio titulo="ENTREGA INICIAL" valor={p.entrega} dorado />
           </div>
           <Cuotas opciones={opciones} />
-          <div style={{ display: "flex", justifyContent: "center", fontSize: 28, color: "#6B6358" }}>
-            Sujeto a confirmación de stock
+          <div style={{ display: "flex", justifyContent: "center", fontSize: 28, color: p.ingresando ? "#92400E" : "#6B6358", fontWeight: p.ingresando ? 600 : 400 }}>
+            {p.ingresando ? "Equipo ingresando · fecha de entrega a confirmar" : "Sujeto a confirmación de stock"}
           </div>
         </div>
 

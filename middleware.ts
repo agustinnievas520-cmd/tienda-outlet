@@ -20,5 +20,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/catalogo", "/iphone-usados", "/android-nuevos"],
+  matcher: ["/", "/catalogo", "/iphone-usados", "/android-nuevos", "/ipad-y-apple-watch"],
 };

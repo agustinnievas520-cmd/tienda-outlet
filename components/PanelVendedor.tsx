@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { calcularOpcionesFinanciamiento, formatearPrecio } from "@/lib/calculos";
-import { IPHONES_USADOS, ORDEN_MODELOS } from "@/lib/data/iphonesUsados";
+import { IPHONES_USADOS, IPAD_Y_WATCH, ORDEN_MODELOS, textoBateria, type EquipoApple } from "@/lib/data/iphonesUsados";
 import { ANDROID_NUEVOS, ORDEN_MARCAS } from "@/lib/data/androidNuevos";
 
 interface Producto {
@@ -20,21 +20,35 @@ interface Producto {
   linea?: string;
 }
 
-// Los iPhone usados se muestran en el panel con ids negativos (-1, -2, …)
-// para no chocar con los productos de la base.
+// Equipos Apple en el panel (no están en la base de productos), con ids
+// negativos para no chocar con los productos de la base:
+// iPhone usados -1, -2, … · iPad y Apple Watch -501, -502, …
 const CAT_IPHONE = "📱 iPhone Usados";
-const IPHONES_PANEL: Producto[] = IPHONES_USADOS.filter((p) => p.disponible)
-  .sort((a, b) => ORDEN_MODELOS.indexOf(a.modelo) - ORDEN_MODELOS.indexOf(b.modelo) || a.entrega - b.entrega)
-  .map((p, i) => ({
-    id: -(i + 1),
-    nombre: `${p.modelo} ${p.capacidad} ${p.color} · Batería ${p.bateria}%${p.conCaja ? " · Con caja" : ""}`,
-    categoria: CAT_IPHONE,
-    precio_costo: 0,
-    imagen_url: "",
-    foto: p.foto,
-    historia: `/api/historia-iphone/${p.id}`,
-    linea: `Entrega ${formatearPrecio(p.entrega)} · 16 x ${formatearPrecio(p.semanal)} semanal`,
-  }));
+const CAT_IPAD_WATCH = "⌚ iPad y Apple Watch";
+const panelApple = (lista: EquipoApple[], categoria: string, base: number): Producto[] =>
+  lista
+    .filter((p) => p.disponible)
+    .sort((a, b) => ORDEN_MODELOS.indexOf(a.modelo) - ORDEN_MODELOS.indexOf(b.modelo) || a.contado - b.contado)
+    .map((p, i) => ({
+      id: -(base + i),
+      nombre: [
+        `${p.modelo} ${p.capacidad} ${p.color}`,
+        textoBateria(p),
+        p.conCaja ? "Con caja" : null,
+        p.garantia === "oficial" ? "Garantía oficial" : null,
+        p.observacion ? `⚠️ ${p.observacion}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      categoria,
+      precio_costo: 0,
+      imagen_url: "",
+      foto: p.foto,
+      historia: `/api/historia-iphone/${p.id}`,
+      linea: `${p.ingresando ? "🕒 Ingresando · " : ""}Contado ${formatearPrecio(p.contado)} · Entrega ${formatearPrecio(p.entrega)}`,
+    }));
+const IPHONES_PANEL = panelApple(IPHONES_USADOS, CAT_IPHONE, 1);
+const IPAD_WATCH_PANEL = panelApple(IPAD_Y_WATCH, CAT_IPAD_WATCH, 501);
 
 // Los Android nuevos también están acá mismo. Su id es el código del
 // proveedor en negativo (-13255, …): no cambia aunque cambie la lista y no
@@ -63,7 +77,12 @@ const androidsQueCoinciden = (q: string) => {
 
 // Nombre del archivo de la historia (los iPhone y los Android llevan su sufijo)
 const nombreArchivo = (p: Producto) =>
-  `outlet-hogar-${Math.abs(p.id)}${p.id <= -1000 ? "-android" : p.id < 0 ? "-iphone" : ""}.png`;
+  `outlet-hogar-${Math.abs(p.id)}${p.id <= -1000 ? "-android" : p.id <= -501 ? "-apple" : p.id < 0 ? "-iphone" : ""}.png`;
+
+const ipadWatchQueCoinciden = (q: string) => {
+  const t = q.trim().toLowerCase();
+  return t ? IPAD_WATCH_PANEL.filter((p) => p.nombre.toLowerCase().includes(t)) : IPAD_WATCH_PANEL;
+};
 
 const urlHistoria = (p: Producto, codigo: string) =>
   `${p.historia ?? `/api/historia/${p.id}`}?v=${encodeURIComponent(codigo)}`;
@@ -157,6 +176,14 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         setCargando(false);
         return;
       }
+      // iPad y Apple Watch: tampoco están en la base
+      if (categoria === CAT_IPAD_WATCH) {
+        setProductos(ipadWatchQueCoinciden(busqueda));
+        setTotalPaginas(1);
+        setPagina(1);
+        setCargando(false);
+        return;
+      }
       // Android nuevos: tampoco están en la base
       if (categoria === CAT_ANDROID) {
         setProductos(androidsQueCoinciden(busqueda));
@@ -181,7 +208,9 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
           paginaPedida === 1 && !categoria && /android|samsung|galaxy|motorola|moto ?g\d|xiaomi|redmi|infinix|^\s*\d{5}\s*$/i.test(busqueda)
             ? androidsQueCoinciden(busqueda)
             : [];
-        const extra = [...extraIphone, ...extraAndroid];
+        const extraIpadWatch =
+          paginaPedida === 1 && !categoria && /ipad|apple|watch/i.test(busqueda) ? ipadWatchQueCoinciden(busqueda) : [];
+        const extra = [...extraIphone, ...extraIpadWatch, ...extraAndroid];
         setProductos((prev) => (reemplazar ? [...extra, ...data.productos] : [...prev, ...data.productos]));
         setTotalPaginas(data.totalPaginas ?? 1);
         setPagina(paginaPedida);
@@ -359,7 +388,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
     // ids negativos = iPhone usados (están acá mismo, no en la base)
     const buscar = (n: number): Promise<Producto | null> =>
       n < 0
-        ? Promise.resolve([...IPHONES_PANEL, ...ANDROID_PANEL].find((p) => p.id === n) ?? null)
+        ? Promise.resolve([...IPHONES_PANEL, ...IPAD_WATCH_PANEL, ...ANDROID_PANEL].find((p) => p.id === n) ?? null)
         : fetch(`/api/productos/${n}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const id = Number(params.get("p"));
     if (id) {
@@ -481,7 +510,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
             className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-base outline-none focus:border-[#C9994F]"
           />
           <div className="flex gap-2 overflow-x-auto mt-2 pb-1">
-            {["", CAT_IPHONE, CAT_ANDROID, ...categorias].map((c) => (
+            {["", CAT_IPHONE, CAT_IPAD_WATCH, CAT_ANDROID, ...categorias].map((c) => (
               <button
                 key={c || "todas"}
                 onClick={() => setCategoria(c)}

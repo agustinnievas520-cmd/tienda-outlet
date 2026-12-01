@@ -236,6 +236,22 @@ export default function CatalogoCliente({ whatsappNumero, whatsappNumero2 = "", 
             <span className="flex-shrink-0 bg-[#C9994F] text-white text-sm font-semibold px-4 py-2 rounded-xl">Ver equipos</span>
           </a>
         )}
+        {/* Tecnología → acceso a la sección de iPad y Apple Watch */}
+        {(categoriaActiva === "Informática y Celulares" || /ipad|apple|watch|reloj|tablet/i.test(busqueda)) && (
+          <a
+            href="/ipad-y-apple-watch"
+            className="mb-6 flex items-center gap-4 bg-[#F3EADC] border border-[#C9994F]/40 rounded-2xl p-4 hover:border-[#C9994F] transition-colors"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/iphones/ipad10-plata.webp" alt="" className="w-16 h-16 object-contain bg-white rounded-xl flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold tracking-widest text-[#A67A3A]">TECNOLOGÍA</p>
+              <p className="text-lg font-semibold text-[#3B2A1E] leading-tight">iPad y Apple Watch</p>
+              <p className="text-sm text-[#5A4530]">Con 90 días de garantía y financiación solo con DNI</p>
+            </div>
+            <span className="flex-shrink-0 bg-[#C9994F] text-white text-sm font-semibold px-4 py-2 rounded-xl">Ver equipos</span>
+          </a>
+        )}
         {/* Tecnología → acceso a la sección de Android nuevos */}
         {(categoriaActiva === "Informática y Celulares" ||
           /celular|android|samsung|galaxy|motorola|moto ?g\d|xiaomi|redmi|infinix/i.test(busqueda)) && (
