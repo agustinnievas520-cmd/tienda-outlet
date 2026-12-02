@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { calcularOpcionesFinanciamiento, formatearPrecio } from "@/lib/calculos";
 import { IPHONES_USADOS, IPAD_Y_WATCH, ORDEN_MODELOS, textoBateria, type EquipoApple } from "@/lib/data/iphonesUsados";
 import { ANDROID_NUEVOS, ORDEN_MARCAS } from "@/lib/data/androidNuevos";
+import GuiaVentas from "@/components/GuiaVentas";
 
 interface Producto {
   id: number;
@@ -121,14 +122,7 @@ interface Lote {
   paso: "elegir" | "falta-whatsapp" | "listo";
 }
 
-// Guía rápida de ventas (arriba del catálogo)
-const PASOS = [
-  { icono: "📲", titulo: "Publicá", texto: "Seleccioná hasta 10 imágenes por vez y compartilas en WhatsApp, Instagram o Facebook." },
-  { icono: "📦", titulo: "Consultá stock", texto: "Copiá el nombre y código del producto y envialos al grupo de WhatsApp para confirmar disponibilidad y fecha de entrega." },
-  { icono: "🪪", titulo: "Validá al cliente", texto: "Si conocés al cliente, solicitá los datos básicos. Si no lo conocés, solicitá también los datos adicionales para evaluar el crédito." },
-  { icono: "👤", titulo: "Cargá al cliente", texto: "Una vez aprobado, registrá al cliente en el sistema." },
-  { icono: "🧾", titulo: "Cargá la venta", texto: "Registrá el producto, código, precio final, entrega inicial y cuotas acordadas: semanales, quincenales o mensuales." },
-];
+// Mensajes que copia la guía rápida de ventas (components/GuiaVentas.tsx)
 const MENSAJE_DATOS_BASICOS =
   "📋 Para avanzar necesito estos datos:\n\n• Nombre y apellido completo\n• DNI\n• Localidad\n• Dirección\n• Número de celular";
 const MENSAJE_VALIDACION =
@@ -524,47 +518,10 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
           </p>
 
           {/* Guía rápida de ventas */}
-          <p className="mt-3 md:mt-4 text-[11px] md:text-xs font-bold tracking-widest text-[#3B2A1E]">¿CÓMO REALIZAR UNA VENTA?</p>
-          <ol className="mt-1.5 md:mt-2 grid grid-cols-1 md:grid-cols-5 gap-1 md:gap-2">
-            {PASOS.map((paso, i) => (
-              <li key={paso.titulo} className="bg-white border border-[#EADBC4] rounded-xl px-2.5 py-1.5 md:px-3 md:py-2 flex md:flex-col gap-2 md:gap-1">
-                <span className="flex-shrink-0 w-6 h-6 md:w-7 md:h-7 rounded-full bg-[#3B2A1E] text-[#E7C47A] text-xs md:text-sm flex items-center justify-center">
-                  {paso.icono}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[13px] md:text-sm font-semibold leading-tight">
-                    {i + 1}. {paso.titulo}
-                  </p>
-                  <p className="text-[11.5px] md:text-xs text-[#5A4530] leading-snug">{paso.texto}</p>
-                  {i === 2 && (
-                    <>
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        <button
-                          onClick={() => copiarMensaje(MENSAJE_DATOS_BASICOS)}
-                          className="text-[10.5px] md:text-[11px] font-semibold bg-[#F3EADC] hover:bg-[#EADBC4] text-[#3B2A1E] px-1.5 md:px-2 py-1 rounded-lg"
-                        >
-                          📋 Copiar datos básicos
-                        </button>
-                        <button
-                          onClick={() => copiarMensaje(MENSAJE_VALIDACION)}
-                          className="text-[10.5px] md:text-[11px] font-semibold bg-[#F3EADC] hover:bg-[#EADBC4] text-[#3B2A1E] px-1.5 md:px-2 py-1 rounded-lg"
-                        >
-                          📋 Copiar validación adicional
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-amber-800 font-semibold mt-1">
-                        ⚠️ No confirmes la venta sin la aprobación del crédito.
-                      </p>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-2 bg-[#0E0D0B] rounded-xl px-4 py-2.5 text-center">
-            <p className="text-[#E7C47A] font-semibold text-sm">Vos vendés. Nosotros nos encargamos del resto.</p>
-            <p className="text-white/80 text-xs">Logística, entregas y cobranzas.</p>
-          </div>
+          <GuiaVentas
+            onCopiarBasicos={() => copiarMensaje(MENSAJE_DATOS_BASICOS)}
+            onCopiarValidacion={() => copiarMensaje(MENSAJE_VALIDACION)}
+          />
           <div className="mt-4 flex items-center gap-2 bg-white rounded-xl p-2 border border-[#EADBC4]">
             <span className="flex-1 min-w-0 truncate text-xs text-[#5A4530] px-2">Tu link: {miLink}</span>
             <button
