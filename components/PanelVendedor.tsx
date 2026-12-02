@@ -121,6 +121,22 @@ interface Lote {
   paso: "elegir" | "falta-whatsapp" | "listo";
 }
 
+// Guía rápida de ventas (arriba del catálogo)
+const PASOS = [
+  { icono: "📲", titulo: "Publicá", texto: "Seleccioná hasta 10 imágenes por vez y compartilas en WhatsApp, Instagram o Facebook." },
+  { icono: "📦", titulo: "Consultá stock", texto: "Copiá el nombre y código del producto y envialos al grupo de WhatsApp para confirmar disponibilidad y fecha de entrega." },
+  { icono: "🪪", titulo: "Validá al cliente", texto: "Si conocés al cliente, solicitá los datos básicos. Si no lo conocés, solicitá también los datos adicionales para evaluar el crédito." },
+  { icono: "👤", titulo: "Cargá al cliente", texto: "Una vez aprobado, registrá al cliente en el sistema." },
+  { icono: "🧾", titulo: "Cargá la venta", texto: "Registrá el producto, código, precio final, entrega inicial y cuotas acordadas: semanales, quincenales o mensuales." },
+];
+const MENSAJE_DATOS_BASICOS =
+  "📋 Para avanzar necesito estos datos:\n\n• Nombre y apellido completo\n• DNI\n• Localidad\n• Dirección\n• Número de celular";
+const MENSAJE_VALIDACION =
+  "✅ Perfecto. Para completar la validación de la financiación necesitamos:\n\n" +
+  "• ¿A qué te dedicás actualmente?\n• ¿Hace cuánto tiempo trabajás en esa actividad?\n• ¿Hace cuánto vivís en esa dirección?\n" +
+  "• ¿Pensás seguir viviendo en la localidad?\n• Nombre y apellido de una referencia\n• Teléfono de la referencia\n\n" +
+  "Esta información nos ayuda a validar la operación y brindarte una financiación adecuada.";
+
 const AYUDA: Record<"instagram" | "whatsapp", string> = {
   instagram: "En el menú que se abre tocá Instagram y elegí Historia",
   whatsapp: "En el menú que se abre tocá WhatsApp y elegí Mi estado",
@@ -462,6 +478,30 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
     }
   };
 
+  // Copia un mensaje de la guía (con plan B para celulares sin clipboard API)
+  const copiarMensaje = async (texto: string) => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(texto);
+      ok = true;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = texto;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      area.remove();
+    }
+    setAviso(ok ? "Mensaje copiado ✅" : "No se pudo copiar. Probá de nuevo.");
+  };
+
   const copiarLink = async () => {
     try {
       await navigator.clipboard.writeText(miLink);
@@ -475,18 +515,56 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
   return (
     <div className="min-h-screen bg-[#F7F1E8]">
       {/* Encabezado */}
-      <header className="bg-[#F3EADC] text-[#3B2A1E] px-4 pt-6 pb-5 border-b-4 border-[#C9994F]">
+      <header className="bg-[#F3EADC] text-[#3B2A1E] px-3 md:px-4 pt-4 md:pt-6 pb-3 md:pb-5 border-b-4 border-[#C9994F]">
         <div className="max-w-5xl mx-auto">
-          <p className="text-[#A67A3A] text-xs font-bold tracking-widest">OUTLET HOGAR · PANEL DE VENDEDOR</p>
-          <h1 className="text-3xl font-semibold mt-1">Hola, {vendedor.nombre} 👋</h1>
-          <p className="text-[#5A4530] text-sm mt-1">
-            Tocá <strong className="text-[#3B2A1E]">&quot;Subir a historia&quot;</strong> en cualquier producto. La imagen sale con
-            los precios del día y &quot;Consultá con tu vendedor&quot;.
+          <p className="text-[#A67A3A] text-xs font-bold tracking-widest">OUTLET HOGAR · PANEL DE VENDEDORES</p>
+          <h1 className="text-2xl md:text-3xl font-semibold mt-0.5 md:mt-1">¡Hola, {vendedor.nombre}! 👋</h1>
+          <p className="text-[#5A4530] text-[13px] md:text-sm mt-0.5 md:mt-1 leading-snug">
+            Acá encontrarás todos los productos para ofrecer a tus clientes. Seguí estos pasos para vender.
           </p>
-          <p className="text-[#5A4530] text-sm mt-1">
-            ¿Varios juntos? Tocá la <strong className="text-[#3B2A1E]">foto</strong> de cada producto para marcarlo (hasta{" "}
-            {MAX_JUNTAS}) y subilos todos de una.
-          </p>
+
+          {/* Guía rápida de ventas */}
+          <p className="mt-3 md:mt-4 text-[11px] md:text-xs font-bold tracking-widest text-[#3B2A1E]">¿CÓMO REALIZAR UNA VENTA?</p>
+          <ol className="mt-1.5 md:mt-2 grid grid-cols-1 md:grid-cols-5 gap-1 md:gap-2">
+            {PASOS.map((paso, i) => (
+              <li key={paso.titulo} className="bg-white border border-[#EADBC4] rounded-xl px-2.5 py-1.5 md:px-3 md:py-2 flex md:flex-col gap-2 md:gap-1">
+                <span className="flex-shrink-0 w-6 h-6 md:w-7 md:h-7 rounded-full bg-[#3B2A1E] text-[#E7C47A] text-xs md:text-sm flex items-center justify-center">
+                  {paso.icono}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] md:text-sm font-semibold leading-tight">
+                    {i + 1}. {paso.titulo}
+                  </p>
+                  <p className="text-[11.5px] md:text-xs text-[#5A4530] leading-snug">{paso.texto}</p>
+                  {i === 2 && (
+                    <>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        <button
+                          onClick={() => copiarMensaje(MENSAJE_DATOS_BASICOS)}
+                          className="text-[10.5px] md:text-[11px] font-semibold bg-[#F3EADC] hover:bg-[#EADBC4] text-[#3B2A1E] px-1.5 md:px-2 py-1 rounded-lg"
+                        >
+                          📋 Copiar datos básicos
+                        </button>
+                        <button
+                          onClick={() => copiarMensaje(MENSAJE_VALIDACION)}
+                          className="text-[10.5px] md:text-[11px] font-semibold bg-[#F3EADC] hover:bg-[#EADBC4] text-[#3B2A1E] px-1.5 md:px-2 py-1 rounded-lg"
+                        >
+                          📋 Copiar validación adicional
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-amber-800 font-semibold mt-1">
+                        ⚠️ No confirmes la venta sin la aprobación del crédito.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-2 bg-[#0E0D0B] rounded-xl px-4 py-2.5 text-center">
+            <p className="text-[#E7C47A] font-semibold text-sm">Vos vendés. Nosotros nos encargamos del resto.</p>
+            <p className="text-white/80 text-xs">Logística, entregas y cobranzas.</p>
+          </div>
           <div className="mt-4 flex items-center gap-2 bg-white rounded-xl p-2 border border-[#EADBC4]">
             <span className="flex-1 min-w-0 truncate text-xs text-[#5A4530] px-2">Tu link: {miLink}</span>
             <button
