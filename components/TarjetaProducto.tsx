@@ -3,21 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 
-interface Producto {
-  id: number;
-  nombre: string;
-  categoria: string;
-  precio_costo: number;
-  precio_contado: number;
-  precio_financiado: number;
-  precio_cuota: number;
-  cuotas: number;
-  imagen_url: string;
-  disponible: boolean;
-  url_origen: string;
-  codigo?: string | null;
-  entrega_inicial?: number;
-}
+import type { ProductoPublico as Producto } from "@/lib/productoPublico";
+import BotonAgregar from "@/components/carrito/BotonAgregar";
 
 interface Props {
   producto: Producto;
@@ -41,7 +28,7 @@ export default function TarjetaProducto({ producto, whatsappNumero, onVerDetalle
   );
   const urlWA = `https://wa.me/${whatsappNumero}?text=${mensajeWA}`;
 
-  const tienePrecio = producto.precio_costo > 0;
+  const tienePrecio = producto.tienePrecio;
   const imgSrc = `/api/imagen?v=17&url=${encodeURIComponent(producto.imagen_url.split("?")[0])}`;
 
   return (
@@ -165,6 +152,18 @@ export default function TarjetaProducto({ producto, whatsappNumero, onVerDetalle
           </svg>
           Consultar por WhatsApp
         </a>
+        <BotonAgregar
+          variante="tarjeta"
+          className="mt-2"
+          deshabilitado={!producto.disponible}
+          item={{
+            tipo: "producto",
+            ref: String(producto.id),
+            nombre: producto.nombre,
+            foto: imgSrc,
+            codigo: producto.codigo,
+          }}
+        />
       </div>
     </div>
   );

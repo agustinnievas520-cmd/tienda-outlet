@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { calcularOpcionesFinanciamiento, formatearPrecio } from "@/lib/calculos";
+import { formatearPrecio } from "@/lib/calculos";
+import type { OpcionPublica } from "@/lib/productoPublico";
 import { IPHONES_USADOS, IPAD_Y_WATCH, ORDEN_MODELOS, textoBateria, type EquipoApple } from "@/lib/data/iphonesUsados";
 import { ANDROID_NUEVOS, ORDEN_MARCAS } from "@/lib/data/androidNuevos";
 import GuiaVentas from "@/components/GuiaVentas";
@@ -11,8 +12,8 @@ interface Producto {
   id: number;
   nombre: string;
   categoria?: string;
-  precio_costo: number;
-  precio_financiado?: number;
+  // Productos de la base: opciones de financiación ya calculadas por el servidor
+  opciones?: OpcionPublica[];
   imagen_url: string;
   codigo?: string | null;
   // Solo para los iPhone usados (no están en la base de productos)
@@ -42,7 +43,6 @@ const panelApple = (lista: EquipoApple[], categoria: string, base: number): Prod
         .filter(Boolean)
         .join(" · "),
       categoria,
-      precio_costo: 0,
       imagen_url: "",
       foto: p.foto,
       historia: `/api/historia-iphone/${p.id}`,
@@ -61,7 +61,6 @@ const ANDROID_PANEL: Producto[] = ANDROID_NUEVOS.filter((p) => p.disponible)
     id: -Number(p.codigo),
     nombre: `${p.modelo} ${p.almacenamiento} · ${p.ram} RAM · Nuevo`,
     categoria: CAT_ANDROID,
-    precio_costo: 0,
     imagen_url: "",
     codigo: p.codigo,
     foto: p.foto,
@@ -570,9 +569,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {productos.map((p) => {
             const semanal =
-              p.precio_costo > 0
-                ? calcularOpcionesFinanciamiento(p.precio_costo, p.precio_financiado ?? 0)[0]
-                : null;
+              p.opciones?.[0] ?? null;
             const marcado = estaMarcado(p.id);
             return (
               <div

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { calcularPrecioContado, calcularPrecioCuota, calcularPrecioFinanciado, calcularEntregaInicial } from "@/lib/calculos";
+import { productoPublico } from "@/lib/productoPublico";
 
 const LIMITE_POR_PAGINA = 48;
 
@@ -129,14 +129,8 @@ export async function GET(request: NextRequest) {
       ]);
     }
 
-    const productosConPrecios = productos.map((p) => ({
-      ...p,
-      precio_contado:   calcularPrecioContado(p.precio_costo, config),
-      precio_financiado: calcularPrecioFinanciado(p.precio_costo, config),
-      precio_cuota:     calcularPrecioCuota(p.precio_costo, config),
-      cuotas:           config.cuotas,
-      entrega_inicial:  calcularEntregaInicial(p.precio_costo),
-    }));
+    // Solo datos de venta (sin costo ni proveedor)
+    const productosConPrecios = productos.map((p) => productoPublico(p, config));
 
     return NextResponse.json({
       productos: productosConPrecios,

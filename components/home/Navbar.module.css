@@ -166,12 +166,14 @@
 }
 
 @media (max-width: 600px) {
-  .inner { padding: 0 12px; gap: 12px; height: 60px; }
+  .inner { padding: 0 10px; gap: 8px; height: 60px; }
   .logoName { font-size: 16px; }
-  .logoIcono { height: 34px; }
-  .logoNombreImg { height: 24px; }
-  .waBtn { padding: 9px 11px; }
-  .searchBtn { padding: 11px 12px; }
+  .logoIcono { height: 30px; }
+  .logoNombreImg { height: 22px; }
+  /* el carrito suma un botón: se achican los espacios para que el buscador siga entrando */
+  .actions { gap: 6px; }
+  .waBtn { padding: 9px 10px; }
+  .searchBtn { padding: 11px 10px; }
   .searchInput { padding: 11px 10px; min-width: 0; }
   .outlet { display: none; }
   /* Con punto de venta son tres renglones: se achican para entrar en la barra */

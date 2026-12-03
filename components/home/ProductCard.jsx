@@ -1,5 +1,6 @@
 "use client";
 import styles from "./ProductCard.module.css";
+import BotonAgregar from "@/components/carrito/BotonAgregar";
 
 const WA_DEFAULT = "5403401642045";
 
@@ -33,6 +34,14 @@ export default function ProductCard({ product, whatsappNumero = WA_DEFAULT }) {
           onError={(e) => { e.currentTarget.style.opacity = "0"; }}
         />
         <div className={styles.imgMask} />
+        {/* Agregar al carrito sin abrir WhatsApp (la tarjeta entera es el link) */}
+        {product.id != null && (
+          <BotonAgregar
+            variante="chico"
+            className="absolute bottom-2 right-2 z-[2]"
+            item={{ tipo: "producto", ref: String(product.id), nombre, foto: imgSrc, codigo: codigo ?? null }}
+          />
+        )}
       </div>
       <div className={styles.body}>
         <p className={styles.name}>{nombre}</p>

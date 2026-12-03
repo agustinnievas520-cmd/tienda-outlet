@@ -2,23 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { calcularOpcionesFinanciamiento, formatearPrecio } from "@/lib/calculos";
-
-interface Producto {
-  id: number;
-  nombre: string;
-  categoria: string;
-  precio_costo: number;
-  precio_contado: number;
-  precio_financiado: number;
-  precio_cuota: number;
-  cuotas: number;
-  imagen_url: string;
-  disponible: boolean;
-  url_origen: string;
-  codigo?: string | null;
-  descripcion?: string | null;
-}
+import { formatearPrecio } from "@/lib/calculos";
+import type { ProductoPublico as Producto } from "@/lib/productoPublico";
+import BotonAgregar from "@/components/carrito/BotonAgregar";
 
 interface Props {
   producto: Producto;
@@ -35,10 +21,9 @@ export default function ModalProducto({ producto, whatsappNumero, whatsappNumero
     localStorage.setItem("lead_counter", String(contador + 1));
     return contador % 2 === 0 ? whatsappNumero : whatsappNumero2;
   })();
-  const tienePrecio = producto.precio_costo > 0;
-  const opciones = tienePrecio
-    ? calcularOpcionesFinanciamiento(producto.precio_costo, producto.precio_financiado)
-    : [];
+  // Las opciones ya vienen calculadas del servidor (sin el costo)
+  const tienePrecio = producto.tienePrecio;
+  const opciones = tienePrecio ? producto.opciones : [];
 
   const [opcionSeleccionada, setOpcionSeleccionada] = useState(0);
   const opActual = opciones[opcionSeleccionada];
@@ -299,6 +284,17 @@ export default function ModalProducto({ producto, whatsappNumero, whatsappNumero
                 <p className="text-xs text-green-100 mt-1">Respondemos rápido</p>
               </div>
             </a>
+            <BotonAgregar
+              className="mt-2"
+              deshabilitado={!producto.disponible}
+              item={{
+                tipo: "producto",
+                ref: String(producto.id),
+                nombre: producto.nombre,
+                foto: imgSrc,
+                codigo: producto.codigo,
+              }}
+            />
           </div>
         </div>
 

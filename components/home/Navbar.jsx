@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./Navbar.module.css";
+import Carrito from "@/components/carrito/Carrito";
 
 const WA_DEFAULT = "5403401642045";
 
@@ -52,6 +53,8 @@ export default function Navbar({ whatsappNumero = WA_DEFAULT, puntoVenta }) {
 
         <div className={styles.actions}>
           <a href="/catalogo" className={styles.catalogoBtn}>Ver catálogo</a>
+          {/* Mi combo (carrito de consulta) con el WhatsApp ya resuelto */}
+          <Carrito whatsappNumero={WA} />
           <a
             href={`https://wa.me/${WA}`}
             target="_blank"

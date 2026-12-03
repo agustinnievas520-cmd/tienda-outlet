@@ -8,6 +8,7 @@ import TopBar from "@/components/home/TopBar";
 import Navbar from "@/components/home/Navbar";
 import Subnav from "@/components/home/Subnav";
 import Footer from "@/components/home/Footer";
+import BotonAgregar from "@/components/carrito/BotonAgregar";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +109,16 @@ function Tarjeta({ p, whatsapp }: { p: AndroidNuevo; whatsapp: string }) {
           </svg>
           Consultar disponibilidad por WhatsApp
         </a>
+        <BotonAgregar
+          className="mt-2"
+          item={{
+            tipo: "android",
+            ref: p.codigo,
+            nombre: `${p.modelo} ${p.almacenamiento} / ${p.ram} RAM`,
+            foto: p.foto,
+            codigo: p.codigo,
+          }}
+        />
         <p className="text-[11px] text-center text-gray-400 mt-1.5">Reserva sujeta a confirmación de stock</p>
       </div>
     </article>

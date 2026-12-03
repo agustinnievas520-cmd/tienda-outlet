@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { productoPublico } from "@/lib/productoPublico";
+// Solo para la respuesta del admin (PATCH, con contraseña)
 import { calcularPrecioContado, calcularPrecioCuota } from "@/lib/calculos";
 
 export async function GET(
@@ -33,12 +35,8 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({
-      ...producto,
-      precio_contado: calcularPrecioContado(producto.precio_costo, config),
-      precio_cuota: calcularPrecioCuota(producto.precio_costo, config),
-      cuotas: config.cuotas,
-    });
+    // Solo datos de venta (sin costo ni proveedor)
+    return NextResponse.json(productoPublico(producto, config));
   } catch (error) {
     console.error("Error al obtener producto:", error);
     return NextResponse.json(

@@ -5,21 +5,7 @@ import { useSearchParams } from "next/navigation";
 import TarjetaProducto from "./TarjetaProducto";
 import ModalProducto from "./ModalProducto";
 
-interface Producto {
-  id: number;
-  nombre: string;
-  categoria: string;
-  precio_costo: number;
-  precio_contado: number;
-  precio_financiado: number;
-  precio_cuota: number;
-  cuotas: number;
-  imagen_url: string;
-  disponible: boolean;
-  url_origen: string;
-  descripcion?: string | null;
-  entrega_inicial?: number;
-}
+import type { ProductoPublico as Producto } from "@/lib/productoPublico";
 
 interface RespuestaAPI {
   productos: Producto[];

@@ -10,6 +10,7 @@ import TopBar from "@/components/home/TopBar";
 import Navbar from "@/components/home/Navbar";
 import Subnav from "@/components/home/Subnav";
 import Footer from "@/components/home/Footer";
+import BotonAgregar from "@/components/carrito/BotonAgregar";
 
 async function numeroPrincipal(): Promise<{ numero1: string; numero2: string }> {
   try {
@@ -123,6 +124,16 @@ function Tarjeta({ p, whatsapp, usado }: { p: EquipoApple; whatsapp: string; usa
           </svg>
           Consultar stock por WhatsApp
         </a>
+        <BotonAgregar
+          className="mt-2"
+          item={{
+            tipo: "apple",
+            ref: p.id,
+            nombre: [`${p.modelo} ${p.capacidad} ${p.color}`, bateria, p.observacion].filter(Boolean).join(" · "),
+            foto: p.foto,
+            codigo: null,
+          }}
+        />
         <p className="text-[11px] text-center text-gray-400 mt-1.5">
           {p.ingresando ? "Equipo ingresando: fecha de entrega a confirmar" : "Reserva sujeta a confirmación de stock"}
         </p>
