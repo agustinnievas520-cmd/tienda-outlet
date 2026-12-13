@@ -23,11 +23,11 @@ interface Medida {
 // El azul del logo es azul marino: tiene un poco más de verde que de rojo.
 // Así no se confunde con violetas del producto (más rojo que verde), por
 // ejemplo la pantalla de un televisor.
-function esAzulViena(r: number, g: number, b: number) {
+export function esAzulViena(r: number, g: number, b: number) {
   return Math.abs(r - AZUL[0]) < 40 && Math.abs(g - AZUL[1]) < 40 && Math.abs(b - AZUL[2]) < 45 && b > r + 40 && g >= r - 8;
 }
 // El rojo de las letras es carmín (algo más de azul que de verde), no naranja.
-function esRojoViena(r: number, g: number, b: number) {
+export function esRojoViena(r: number, g: number, b: number) {
   return r > 140 && g < 80 && b < 100 && r - g > 80 && b >= g;
 }
 

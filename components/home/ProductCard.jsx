@@ -15,7 +15,7 @@ export default function ProductCard({ product, whatsappNumero = WA_DEFAULT }) {
   const descuento = precio_financiado > precio_contado
     ? Math.round(((precio_financiado - precio_contado) / precio_financiado) * 100)
     : 0;
-  const imgSrc = `/api/imagen?v=17&url=${encodeURIComponent((imagen_url || "").split("?")[0])}`;
+  const imgSrc = `/api/imagen?v=18&url=${encodeURIComponent((imagen_url || "").split("?")[0])}`;
 
   return (
     <a
@@ -33,7 +33,6 @@ export default function ProductCard({ product, whatsappNumero = WA_DEFAULT }) {
           loading="lazy"
           onError={(e) => { e.currentTarget.style.opacity = "0"; }}
         />
-        <div className={styles.imgMask} />
         {/* Agregar al carrito sin abrir WhatsApp (la tarjeta entera es el link) */}
         {product.id != null && (
           <BotonAgregar

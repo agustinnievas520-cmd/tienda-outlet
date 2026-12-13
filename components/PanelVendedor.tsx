@@ -587,7 +587,7 @@ export default function PanelVendedor({ vendedor, categorias }: Props) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={p.foto ?? `/api/imagen?v=17&url=${encodeURIComponent(p.imagen_url.split("?")[0])}`}
+                    src={p.foto ?? `/api/imagen?v=18&url=${encodeURIComponent(p.imagen_url.split("?")[0])}`}
                     alt={p.nombre}
                     loading="lazy"
                     className={`w-full h-full object-contain ${marcado ? "opacity-80" : ""}`}

@@ -1,32 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
-import { aplicarSello } from "@/lib/selloViena";
+import { fotoProveedorParaTienda, fotoLocalParaTienda } from "@/lib/fotoEstudio";
 import path from "path";
 import fs from "fs";
 
 const SELLO_PATH = path.join(process.cwd(), "public", "sello-outlet.png");
 
-// en la franja blanca de abajo (x 335-465, y 655-785).
-async function tieneLogoViejo(buf: Buffer): Promise<boolean> {
-  try {
-    const m = await sharp(buf).metadata();
-    if (m.width !== 800 || m.height !== 800) return false;
-    const { data } = await sharp(buf)
-      .extract({ left: 335, top: 655, width: 130, height: 130 })
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    let oro = 0;
-    for (let i = 0; i < data.length; i += 3) {
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      if (r > 150 && g > 100 && g < 200 && b < 120 && r - b > 60) oro++;
-    }
-    return oro > 200;
-  } catch {
-    return false;
-  }
-}
+// Las fotos procesadas se guardan en la CDN de Vercel (s-maxage): cada foto se
+// procesa una vez y después se sirve ya lista.
+const CACHE_PROCESADA = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800";
 
 const VIENA_PLACEHOLDER ="https://vienamuebles.com/wp-content/uploads/clientResources/marca-y-producto_no-image.jpg";
 
@@ -129,37 +112,17 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Imágenes locales: la mayoría (800x800) trae el logo VIEJO redondo abajo
-  // al centro, dentro de una franja blanca. Se tapa con el sello nuevo.
-  if (isLocal) {
-    try {
-      let img = sharp(raw!).flatten({ background: "#ffffff" });
-      if (await tieneLogoViejo(raw!)) {
-        const sello = await sharp(fs.readFileSync(SELLO_PATH)).resize(250, 150, { fit: "fill" }).png().toBuffer();
-        img = img.composite([{ input: sello, left: 275, top: 645 }]);
-      }
-      const processed = await img.jpeg({ quality: 90 }).toBuffer();
-      return new NextResponse(processed as unknown as BodyInit, {
-        headers: {
-          "Content-Type": "image/jpeg",
-          "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
-        },
-      });
-    } catch {
-      return NextResponse.json({ error: "Error procesando imagen" }, { status: 500 });
-    }
-  }
-
-  // Imágenes de Viena: se tapa su logo con el sello de Outlet Hogar, del
-  // tamaño y en el lugar justo para cada foto (ver lib/selloViena.ts), así el
-  // logo de Viena no se ve y el producto no queda cortado.
+  // Fotos viejas guardadas y fotos del proveedor: foto de estudio (producto
+  // sobre blanco, logo BORRADO) si se puede limpiar con seguridad; si no, el
+  // sello de Outlet Hogar tapa el logo (lib/fotoEstudio.ts, lib/selloViena.ts).
   try {
-    const processed = await aplicarSello(raw!, fs.readFileSync(SELLO_PATH));
-
-    return new NextResponse(processed as unknown as BodyInit, {
+    const sello = fs.readFileSync(SELLO_PATH);
+    const { foto, modo } = isLocal ? await fotoLocalParaTienda(raw!, sello) : await fotoProveedorParaTienda(raw!, sello);
+    return new NextResponse(foto as unknown as BodyInit, {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+        "Cache-Control": CACHE_PROCESADA,
+        "X-Foto": modo,
       },
     });
   } catch {

@@ -29,13 +29,13 @@ export default function TarjetaProducto({ producto, whatsappNumero, onVerDetalle
   const urlWA = `https://wa.me/${whatsappNumero}?text=${mensajeWA}`;
 
   const tienePrecio = producto.tienePrecio;
-  const imgSrc = `/api/imagen?v=17&url=${encodeURIComponent(producto.imagen_url.split("?")[0])}`;
+  const imgSrc = `/api/imagen?v=18&url=${encodeURIComponent(producto.imagen_url.split("?")[0])}`;
 
   return (
     <div className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden flex flex-col group">
       {/* Imagen */}
       <div
-        className="relative aspect-[4/3] bg-gray-100 overflow-hidden cursor-pointer"
+        className="relative aspect-[4/3] bg-white overflow-hidden cursor-pointer"
         onClick={onVerDetalle}
         title="Ver detalle"
       >
@@ -45,14 +45,11 @@ export default function TarjetaProducto({ producto, whatsappNumero, onVerDetalle
               src={imgSrc}
               alt={producto.nombre}
               fill
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-              style={{ objectPosition: "50% 5%" }}
+              className="object-contain group-hover:scale-105 transition-transform duration-300"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               unoptimized
               onError={() => setImgError(true)}
             />
-            {/* Gradiente que cubre la franja inferior del proveedor */}
-            <div className="absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-gray-100 to-transparent pointer-events-none z-[5]" />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-300">

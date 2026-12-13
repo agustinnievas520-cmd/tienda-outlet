@@ -42,7 +42,7 @@ export default function ModalProducto({ producto, whatsappNumero, whatsappNumero
       );
 
   const urlWA = `https://wa.me/${numeroDestino}?text=${mensajeWA}`;
-  const imgSrc = `/api/imagen?v=17&url=${encodeURIComponent(producto.imagen_url.split("?")[0])}`;
+  const imgSrc = `/api/imagen?v=18&url=${encodeURIComponent(producto.imagen_url.split("?")[0])}`;
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
@@ -101,12 +101,9 @@ export default function ModalProducto({ producto, whatsappNumero, whatsappNumero
                 alt={producto.nombre}
                 fill
                 className="object-contain p-4"
-                style={{ objectPosition: "50% 5%" }}
                 sizes="(max-width: 768px) 100vw, 42vw"
                 unoptimized
               />
-              {/* Gradiente que cubre la franja inferior del proveedor */}
-              <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-white to-transparent pointer-events-none z-[5]" />
             </div>
 
             {/* Branding Outlet Hogar */}
