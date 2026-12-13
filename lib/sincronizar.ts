@@ -99,6 +99,15 @@ export async function sincronizar(slugs: string[], opciones: { maxFichas?: numbe
     if (f?.foto && esFotoDeRelleno(v.imagen_url)) v.imagen_url = f.foto;
   }
   const codigoDe = (v: ProductoViena) => fichas.get(v.url_origen)?.codigo || undefined;
+  // Si el proveedor vuelve a publicar un producto con otra dirección y otro nombre,
+  // se lo reconoce por el código de artículo: así conserva su foto propia y no se duplica.
+  const porCodigo = new Map(tienda.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
+  const emparejar = (v: ProductoViena) => {
+    const t = buscar(v);
+    if (t) return t;
+    const c = codigoDe(v);
+    return c ? porCodigo.get(c) : undefined;
+  };
 
   // "vistos" es de toda la corrida: si un producto se mudó de categoría,
   // no se oculta por no estar en la vieja.
@@ -109,7 +118,7 @@ export async function sincronizar(slugs: string[], opciones: { maxFichas?: numbe
     r.leidos += productos.length;
 
     for (const v of productos) {
-      const t = buscar(v);
+      const t = emparejar(v);
       if (t && vistos.has(t.id)) continue;
       if (!t) {
         // Producto nuevo (sin foto real no se muestra)

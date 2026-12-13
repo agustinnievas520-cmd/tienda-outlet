@@ -15,7 +15,13 @@ El proveedor (Viena Muebles) no puede aparecer en nada que vea un cliente: ni el
 - Nombres, descripciones (también las generadas con IA), títulos y metadatos no pueden decir "Viena".
 
 **Control**
-- `npm run auditar-viena` revisa todos los productos visibles (fotos del proveedor y fotos viejas, tal como las publica la tienda, y textos) y termina con error si encuentra Viena en algún lado. Correrlo después de cualquier cambio en fotos, sello, sincronización o textos de productos.
+- `npm run auditar-viena` revisa todos los productos visibles (fotos del proveedor y fotos viejas, tal como las publica la tienda, fotos subidas a la base y textos) y termina con error si encuentra Viena en algún lado. Correrlo después de cualquier cambio en fotos, sello, sincronización o textos de productos.
+- Las fotos subidas (`/subidas`: Photoroom, galería del proveedor, fábrica, admin) se publican tal cual. La auditoría busca restos del logo en toda la foto (`lib/rastroViena.ts`); como los productos de colores también se marcan, cada foto marcada se mira a ojo y, si no tiene el logo, se anota con `npm run auditar-viena -- --revisadas id1,id2` (queda en `scripts/viena-revisadas.json` con la huella de la foto; si la foto cambia, hay que volver a mirarla). Nunca anotar una foto sin haberla mirado.
+- Antes de mandar fotos a una IA que completa productos, no tapar el logo con un recuadro blanco: le borra un pedazo al producto. Revisar cada resultado a ojo: la IA a veces deja restos del logo que los detectores no ven.
+
+## Fotos propias de los productos
+
+- Una foto propia (`/subidas/...` o `/imagenes/...`) nunca se reemplaza sola: la sincronización la conserva aunque el producto se quede sin stock y vuelva, y aunque el proveedor cambie su foto, su dirección o su nombre (se reconoce por código de artículo).
 
 ## Otras reglas
 
