@@ -51,7 +51,6 @@ function ComboCard({ combo }) {
                   className={styles.img}
                   onError={(e) => { e.currentTarget.style.opacity = "0"; }}
                 />
-                <div className={styles.imgMask} />
               </div>
               <div className={styles.productoNombre}>{label ?? p.nombre}</div>
               <div className={styles.productoPrecio}>{formatPrecio(p.precio_contado * cantidad)}</div>
