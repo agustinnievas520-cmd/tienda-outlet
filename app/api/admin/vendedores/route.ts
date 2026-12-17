@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { esCodigoVendedor, generarCodigo, limpiarNumero } from "@/lib/whatsapp";
+import { esCodigoVendedor, generarCodigo, limpiarNumero, TAG_VENDEDORES } from "@/lib/whatsapp";
 
 function autorizado(request: NextRequest) {
   return request.headers.get("x-api-key") === process.env.ADMIN_PASSWORD;
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
     const vendedor = await prisma.vendedor.create({
       data: { nombre, socia, localidad, whatsapp, codigo },
     });
+
+    revalidateTag(TAG_VENDEDORES);
     return NextResponse.json(vendedor);
   } catch (error) {
     console.error("Error al crear vendedor:", error);

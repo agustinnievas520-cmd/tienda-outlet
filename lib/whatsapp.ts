@@ -1,4 +1,44 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+
+// Etiqueta del caché de vendedores: el admin la invalida al crear, editar
+// o borrar un vendedor, así los cambios se ven enseguida.
+export const TAG_VENDEDORES = "vendedores";
+
+type VendedorLink = { nombre: string; localidad: string; socia: string; whatsapp: string; activo: boolean };
+
+async function conReintentos<T>(fn: () => Promise<T>, intentos = 3): Promise<T> {
+  let error: unknown;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      error = e;
+      if (i < intentos - 1) await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  throw error;
+}
+
+// El vendedor de un link queda guardado en el caché del sitio (10 minutos,
+// y si la base no responde al renovarlo se sigue usando el guardado). Así,
+// si la base falla un momento, la consulta igual le llega al vendedor y no
+// al número principal.
+const buscarVendedor = unstable_cache(
+  (codigo: string): Promise<VendedorLink | null> =>
+    conReintentos(() =>
+      prisma.vendedor.findUnique({
+        where: { codigo },
+        select: { nombre: true, localidad: true, socia: true, whatsapp: true, activo: true },
+      })
+    ),
+  ["vendedor-por-codigo"],
+  { revalidate: 600, tags: [TAG_VENDEDORES] }
+);
+
+// Último dato bueno de cada vendedor en esta instancia del servidor, por si
+// también falla el caché (por ejemplo, la primera vez que se pide).
+const ultimoConocido = new Map<string, VendedorLink | null>();
 
 // Códigos válidos en el link del vendedor: ?v=1, ?v=2 (los dos números
 // históricos de la Configuración) o ?v=<codigo> de un vendedor cargado
@@ -90,13 +130,16 @@ export async function resolverWhatsapp(
   if (v === "1") return { activo: numero1, fijo: numero1 };
   if (v === "2" && numero2) return { activo: numero2, fijo: numero2 };
   if (v && v !== "1" && v !== "2") {
+    let vendedor: VendedorLink | null | undefined;
     try {
-      const vendedor = await prisma.vendedor.findUnique({ where: { codigo: v } });
-      if (vendedor?.activo && vendedor.whatsapp) {
-        return { activo: vendedor.whatsapp, fijo: vendedor.whatsapp, puntoVenta: puntoVentaDe(vendedor) };
-      }
+      vendedor = await buscarVendedor(v);
+      ultimoConocido.set(v, vendedor);
     } catch (error) {
-      console.error("Error al buscar vendedor:", error);
+      vendedor = ultimoConocido.get(v);
+      console.error(`Error al buscar vendedor "${v}"${vendedor ? " (uso el último dato guardado)" : ""}:`, error);
+    }
+    if (vendedor?.activo && vendedor.whatsapp) {
+      return { activo: vendedor.whatsapp, fijo: vendedor.whatsapp, puntoVenta: puntoVentaDe(vendedor) };
     }
   }
   return { activo: numero1 };

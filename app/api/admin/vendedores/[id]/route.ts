@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { limpiarNumero } from "@/lib/whatsapp";
+import { limpiarNumero, TAG_VENDEDORES } from "@/lib/whatsapp";
 
 function autorizado(request: NextRequest) {
   return request.headers.get("x-api-key") === process.env.ADMIN_PASSWORD;
@@ -34,6 +35,8 @@ export async function PUT(
     if (body.activo !== undefined) data.activo = Boolean(body.activo);
 
     const vendedor = await prisma.vendedor.update({ where: { id }, data });
+
+    revalidateTag(TAG_VENDEDORES);
     return NextResponse.json(vendedor);
   } catch (error) {
     console.error("Error al editar vendedor:", error);
@@ -51,6 +54,7 @@ export async function DELETE(
   try {
     const id = Number((await params).id);
     await prisma.vendedor.delete({ where: { id } });
+    revalidateTag(TAG_VENDEDORES);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error al borrar vendedor:", error);
