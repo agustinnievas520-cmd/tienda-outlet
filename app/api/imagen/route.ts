@@ -11,6 +11,12 @@ const SELLO_PATH = path.join(process.cwd(), "public", "sello-outlet.png");
 // procesa una vez y después se sirve ya lista.
 const CACHE_PROCESADA = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800";
 
+// Fotos subidas: viven en la base, que cobra/limita cada lectura. Su dirección
+// lleva la fecha de carga (/subidas/ID-FECHA) y cambia con cada foto nueva, así
+// que la CDN puede guardarlas un año sin volver a pedirlas a la base.
+const CACHE_SUBIDA = "public, max-age=2592000, s-maxage=31536000, immutable";
+const CACHE_SUBIDA_SIN_FECHA = "public, max-age=3600, s-maxage=86400";
+
 const VIENA_PLACEHOLDER ="https://vienamuebles.com/wp-content/uploads/clientResources/marca-y-producto_no-image.jpg";
 
 const PLACEHOLDER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
@@ -43,7 +49,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Fotos subidas desde el admin: ya vienen listas (con sello) desde la base.
-  const subida = url.match(/^\/subidas\/(\d+)(?:-\d+)?$/);
+  const subida = url.match(/^\/subidas\/(\d+)(-\d+)?$/);
   if (subida) {
     try {
       const foto = await prisma.fotoSubida.findUnique({ where: { productoId: Number(subida[1]) } });
@@ -51,7 +57,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse(Buffer.from(foto.datos) as unknown as BodyInit, {
         headers: {
           "Content-Type": "image/jpeg",
-          "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+          "Cache-Control": subida[2] ? CACHE_SUBIDA : CACHE_SUBIDA_SIN_FECHA,
         },
       });
     } catch {
