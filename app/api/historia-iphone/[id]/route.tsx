@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { ImageResponse } from "next/og";
 import fs from "fs/promises";
 import path from "path";
-import { GARANTIA_DIAS, EQUIPOS_APPLE, textoBateria } from "@/lib/data/iphonesUsados";
+import { GARANTIA_DIAS, EQUIPOS_APPLE, precioExacto, textoBateria } from "@/lib/data/iphonesUsados";
 import {
   W,
   H,
@@ -39,10 +39,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     logo(),
     cargarFuentes(),
   ]);
+  const cuotaExacta = (v: number) => precioExacto(v).replace(/\s/g, "");
   const opciones = [
-    { titulo: "SEMANAL", cuota: p.semanal, detalle: "16 cuotas semanales" },
-    { titulo: "QUINCENAL", cuota: p.quincenal, detalle: "8 cuotas quincenales" },
-    { titulo: "MENSUAL", cuota: p.mensual, detalle: "4 cuotas mensuales" },
+    { titulo: "SEMANAL", cuota: p.semanal, texto: cuotaExacta(p.semanal), detalle: "16 cuotas semanales" },
+    { titulo: "QUINCENAL", cuota: p.quincenal, texto: cuotaExacta(p.quincenal), detalle: "8 cuotas quincenales" },
+    { titulo: "MENSUAL", cuota: p.mensual, texto: cuotaExacta(p.mensual), detalle: "4 cuotas mensuales" },
   ];
 
   const detalle = [p.capacidad, p.color, textoBateria(p), p.conCaja ? "Con caja" : "Sin caja"]
@@ -62,11 +63,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         nombre={p.modelo}
         detalle={detalle}
         aviso={p.observacion}
-        precios={{ contado: p.contado, entrega: p.entrega, opciones }}
+        precios={{ contado: p.contado, transferencia: p.transferencia, entrega: p.entrega, opciones }}
         nota={
           p.ingresando
-            ? { texto: "Equipo ingresando · fecha de entrega a confirmar", destacada: true }
-            : { texto: "Sujeto a confirmación de stock" }
+            ? { texto: "Equipo ingresando · fecha de entrega a confirmar · Imagen ilustrativa", destacada: true }
+            : { texto: "Consultar stock · Imagen ilustrativa" }
         }
         boton="Consultá con tu vendedor"
       />

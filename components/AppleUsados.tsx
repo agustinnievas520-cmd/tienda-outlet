@@ -4,8 +4,17 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { limpiarNumero, resolverWhatsapp, vendedorActivo } from "@/lib/whatsapp";
-import { formatearPrecio } from "@/lib/calculos";
-import { ACTUALIZADO, ORDEN_MODELOS, textoBateria, textoGarantia, type EquipoApple } from "@/lib/data/iphonesUsados";
+import {
+  ACTUALIZADO,
+  CUOTAS,
+  ORDEN_MODELOS,
+  precioExacto,
+  textoBateria,
+  textoGarantia,
+  ultimaCuota,
+  type EquipoApple,
+  type Modalidad,
+} from "@/lib/data/iphonesUsados";
 import TopBar from "@/components/home/TopBar";
 import Navbar from "@/components/home/Navbar";
 import Subnav from "@/components/home/Subnav";
@@ -29,6 +38,12 @@ function fechaLinda(iso: string) {
   return `${d}/${m}/${a}`;
 }
 
+const MODALIDADES: { clave: Modalidad; texto: string }[] = [
+  { clave: "semanal", texto: "semanales" },
+  { clave: "quincenal", texto: "quincenales" },
+  { clave: "mensual", texto: "mensuales" },
+];
+
 const anclaModelo = (m: string) =>
   m.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
 
@@ -37,11 +52,15 @@ function Tarjeta({ p, whatsapp, usado }: { p: EquipoApple; whatsapp: string; usa
   const garantia = textoGarantia(p);
   const nombre = `${p.modelo} ${p.capacidad} ${p.color}`;
   const detalles = [bateria, p.conCaja ? "con caja" : "sin caja", p.observacion].filter(Boolean).join(", ");
+  const contado = p.transferencia
+    ? `Contado efectivo ${precioExacto(p.contado)}, transferencia ${precioExacto(p.transferencia)}`
+    : `Contado ${precioExacto(p.contado)}`;
+  const ajustes = MODALIDADES.map((m) => ({ ...m, ultima: ultimaCuota(p, m.clave) })).filter((m) => m.ultima !== null);
   const mensaje = p.ingresando
     ? `¡Hola! Me interesa el ${nombre} (${detalles}), que figura como ingresando. ` +
-      `Contado ${formatearPrecio(p.contado)} o entrega inicial ${formatearPrecio(p.entrega)}. ¿Cuándo llega?`
+      `${contado} o entrega inicial ${precioExacto(p.entrega)}. ¿Cuándo llega?`
     : `¡Hola! Quiero consultar stock del ${nombre} (${detalles}). ` +
-      `Contado ${formatearPrecio(p.contado)} o entrega inicial ${formatearPrecio(p.entrega)}. ¿Está disponible?`;
+      `${contado} o entrega inicial ${precioExacto(p.entrega)}. ¿Está disponible?`;
   const urlWA = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
 
   return (
@@ -85,32 +104,45 @@ function Tarjeta({ p, whatsapp, usado }: { p: EquipoApple; whatsapp: string; usa
         )}
 
         {/* Contado: separado y en otro color que la financiación */}
-        <div className="mt-4 rounded-2xl border-2 border-[#3B2A1E] px-4 py-2.5 flex items-baseline justify-between gap-2">
-          <p className="text-[11px] font-bold tracking-widest text-[#3B2A1E]">PRECIO DE CONTADO</p>
-          <p className="text-2xl font-bold leading-tight text-[#3B2A1E]">{formatearPrecio(p.contado)}</p>
+        <div className="mt-4 rounded-2xl border-2 border-[#3B2A1E] px-4 py-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[11px] font-bold tracking-widest text-[#3B2A1E]">
+              {p.transferencia ? "CONTADO EFECTIVO" : "PRECIO DE CONTADO"}
+            </p>
+            <p className="text-2xl font-bold leading-tight text-[#3B2A1E] whitespace-nowrap">{precioExacto(p.contado)}</p>
+          </div>
+          {p.transferencia && (
+            <div className="flex items-baseline justify-between gap-2 mt-1.5 pt-1.5 border-t border-[#EADBC4]">
+              <p className="text-[11px] font-semibold tracking-wide text-[#5A4530]">CONTADO TRANSFERENCIA</p>
+              <p className="text-base font-bold text-[#3B2A1E] whitespace-nowrap">{precioExacto(p.transferencia)}</p>
+            </div>
+          )}
         </div>
 
         <p className="text-[11px] font-bold tracking-widest text-[#A67A3A] mt-4 mb-1.5">O FINANCIADO SOLO CON DNI</p>
         <div className="rounded-2xl bg-[#C9994F] text-white px-4 py-3">
           <p className="text-[11px] font-bold tracking-widest opacity-90">ENTREGA INICIAL</p>
-          <p className="text-2xl font-bold leading-tight">{formatearPrecio(p.entrega)}</p>
+          <p className="text-2xl font-bold leading-tight">{precioExacto(p.entrega)}</p>
         </div>
 
         <p className="text-xs font-semibold text-[#A67A3A] mt-3 mb-1.5">Y el resto en cuotas, elegí cómo pagar:</p>
         <ul className="text-sm text-[#3B2A1E] divide-y divide-[#F3EADC] border border-[#F3EADC] rounded-xl">
-          <li className="flex justify-between px-3 py-2">
-            <span>16 cuotas semanales</span>
-            <strong>{formatearPrecio(p.semanal)}</strong>
-          </li>
-          <li className="flex justify-between px-3 py-2">
-            <span>8 cuotas quincenales</span>
-            <strong>{formatearPrecio(p.quincenal)}</strong>
-          </li>
-          <li className="flex justify-between px-3 py-2">
-            <span>4 cuotas mensuales</span>
-            <strong>{formatearPrecio(p.mensual)}</strong>
-          </li>
+          {MODALIDADES.map((m) => (
+            <li key={m.clave} className="flex justify-between gap-2 px-3 py-2">
+              <span>
+                {CUOTAS[m.clave]} <span className="xl:hidden">cuotas </span>
+                {m.texto}
+              </span>
+              <strong className="whitespace-nowrap">{precioExacto(p[m.clave])}</strong>
+            </li>
+          ))}
         </ul>
+        {ajustes.length > 0 && (
+          <p className="text-[11px] text-gray-500 mt-1.5">
+            Última cuota ajustada por centavos:{" "}
+            {ajustes.map((m) => `${m.clave} ${precioExacto(m.ultima!)}`).join(" · ")}
+          </p>
+        )}
         <p className="text-xs text-[#5A4530] mt-2">✅ Financiación solo con DNI · sin tarjeta ni banco</p>
 
         <a
@@ -129,13 +161,13 @@ function Tarjeta({ p, whatsapp, usado }: { p: EquipoApple; whatsapp: string; usa
           item={{
             tipo: "apple",
             ref: p.id,
-            nombre: [`${p.modelo} ${p.capacidad} ${p.color}`, bateria, p.observacion].filter(Boolean).join(" · "),
+            nombre: [nombre, bateria, p.conCaja ? "Con caja" : "Sin caja", p.observacion].filter(Boolean).join(" · "),
             foto: p.foto,
             codigo: null,
           }}
         />
         <p className="text-[11px] text-center text-gray-400 mt-1.5">
-          {p.ingresando ? "Equipo ingresando: fecha de entrega a confirmar" : "Reserva sujeta a confirmación de stock"}
+          {p.ingresando ? "Equipo ingresando: fecha de entrega a confirmar" : "Consultar stock · reserva sujeta a confirmación"}
         </p>
       </div>
     </article>
@@ -188,9 +220,8 @@ export default async function AppleUsados({
           <p className="text-[#5A4530] mt-2 max-w-2xl">{descripcion}</p>
           <p className="mt-4 inline-flex items-center gap-2 text-xs bg-white border border-[#EADBC4] rounded-full px-3 py-1.5 text-[#5A4530]">
             <span className="w-2 h-2 rounded-full bg-[#25D366]" />
-            {visibles.length - ingresando} {visibles.length - ingresando === 1 ? "equipo disponible" : "equipos disponibles"}
-            {ingresando > 0 && ` y ${ingresando} ingresando`} según la última lista del proveedor · actualizada el{" "}
-            {fechaLinda(ACTUALIZADO)}
+            {visibles.length - ingresando} {visibles.length - ingresando === 1 ? "equipo publicado" : "equipos publicados"}
+            {ingresando > 0 && ` y ${ingresando} ingresando`} · Consultar stock · actualizado el {fechaLinda(ACTUALIZADO)}
           </p>
 
           {/* Atajos por modelo */}

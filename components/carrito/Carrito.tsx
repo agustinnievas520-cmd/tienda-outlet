@@ -15,7 +15,7 @@ import {
 } from "@/lib/carrito";
 import { formatearPrecio } from "@/lib/calculos";
 import { limpiarNumero } from "@/lib/telefono";
-import { EQUIPOS_APPLE } from "@/lib/data/iphonesUsados";
+import { EQUIPOS_APPLE, precioExacto } from "@/lib/data/iphonesUsados";
 import { ANDROID_NUEVOS } from "@/lib/data/androidNuevos";
 import { IconoCarrito } from "./BotonAgregar";
 
@@ -23,6 +23,8 @@ interface Condiciones {
   disponible: boolean;
   ingresando?: boolean;
   contado: number | null; // null = sin precio publicado
+  transferencia?: number;
+  exacto?: boolean; // cuotas con centavos (equipos Apple)
   entrega: number | null;
   cuotas: { modalidad: string; cantidad: number; valor: number }[];
 }
@@ -39,6 +41,8 @@ async function condicionesDe(item: ItemCarrito): Promise<Condiciones> {
     return {
       disponible: true,
       ingresando: p.ingresando,
+      transferencia: p.transferencia,
+      exacto: true,
       contado: p.contado,
       entrega: p.entrega,
       cuotas: [
@@ -293,15 +297,18 @@ export default function Carrito({ whatsappNumero }: { whatsappNumero: string }) 
                       ) : (
                         <div className="mt-1 text-xs leading-snug">
                           <p>
-                            <span className="text-[#5A4530]">Contado</span>{" "}
+                            <span className="text-[#5A4530]">{c.transferencia ? "Contado efectivo" : "Contado"}</span>{" "}
                             <strong>{formatearPrecio(c.contado)}</strong>
+                            {c.transferencia && (
+                              <span className="text-[#5A4530]"> · transferencia {formatearPrecio(c.transferencia)}</span>
+                            )}
                             {c.ingresando && <span className="ml-1 text-amber-800">· 🕒 Ingresando</span>}
                           </p>
                           {c.entrega != null && c.cuotas.length > 0 && (
                             <p className="text-[#5A4530]">
                               o entrega {formatearPrecio(c.entrega)} y{" "}
                               {c.cuotas
-                                .map((q) => `${q.cantidad} ${ABREVIADO[q.modalidad] ?? q.modalidad} de ${formatearPrecio(q.valor)}`)
+                                .map((q) => `${q.cantidad} ${ABREVIADO[q.modalidad] ?? q.modalidad} de ${c.exacto ? precioExacto(q.valor) : formatearPrecio(q.valor)}`)
                                 .join(" · ")}
                             </p>
                           )}

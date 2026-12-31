@@ -220,7 +220,8 @@ function tamPrecio(texto: string, base: number, ancho: number): number {
 
 // ─── La historia completa ────────────────────────────────────────────
 
-type Opcion = { titulo: string; cuota: number; detalle: string };
+// texto: cuota ya escrita (los equipos Apple la llevan con centavos)
+type Opcion = { titulo: string; cuota: number; detalle: string; texto?: string };
 
 export type DatosHistoria = {
   logoSrc: { icono: string; texto: string };
@@ -231,7 +232,8 @@ export type DatosHistoria = {
   detalle?: string;
   codigo?: string | null;
   aviso?: string | null;
-  precios: { contado: number; entrega: number; opciones: Opcion[] } | null;
+  // transferencia: segundo precio de contado (solo los equipos Apple que lo tienen)
+  precios: { contado: number; transferencia?: number; entrega: number; opciones: Opcion[] } | null;
   nota?: { texto: string; destacada?: boolean } | null;
   boton: string;
 };
@@ -413,11 +415,16 @@ export function Historia(d: DatosHistoria) {
               }}
             >
               <div style={{ display: "flex", fontSize: 32, fontWeight: 600, color: "#4A4038", letterSpacing: 0.5 }}>
-                PRECIO CONTADO
+                {d.precios.transferencia ? "CONTADO EFECTIVO" : "PRECIO CONTADO"}
               </div>
-              <div style={{ display: "flex", fontSize: tamPrecio(precio(d.precios.contado), 86, 430), fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.1 }}>
+              <div style={{ display: "flex", fontSize: tamPrecio(precio(d.precios.contado), d.precios.transferencia ? 70 : 86, 430), fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.1 }}>
                 {precio(d.precios.contado)}
               </div>
+              {d.precios.transferencia && (
+                <div style={{ display: "flex", fontSize: 27, fontWeight: 600, color: GRIS, marginTop: 4 }}>
+                  {`Transferencia ${precio(d.precios.transferencia)}`}
+                </div>
+              )}
             </div>
             <div
               style={{
@@ -461,8 +468,8 @@ export function Historia(d: DatosHistoria) {
                   <Calendario size={36} />
                   {op.titulo}
                 </div>
-                <div style={{ display: "flex", fontSize: tamPrecio(precio(op.cuota), 62, 270), fontWeight: 800, color: DORADO_TEXTO, letterSpacing: -1.5, marginTop: 4 }}>
-                  {precio(op.cuota)}
+                <div style={{ display: "flex", fontSize: tamPrecio(op.texto ?? precio(op.cuota), 62, 270), fontWeight: 800, color: DORADO_TEXTO, letterSpacing: -1.5, marginTop: 4 }}>
+                  {op.texto ?? precio(op.cuota)}
                 </div>
                 <div style={{ display: "flex", fontSize: 26, color: GRIS, marginTop: 2 }}>{op.detalle}</div>
               </div>

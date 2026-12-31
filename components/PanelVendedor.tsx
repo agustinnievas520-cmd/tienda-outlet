@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { formatearPrecio } from "@/lib/calculos";
 import type { OpcionPublica } from "@/lib/productoPublico";
-import { IPHONES_USADOS, IPAD_Y_WATCH, ORDEN_MODELOS, textoBateria, type EquipoApple } from "@/lib/data/iphonesUsados";
+import { IPHONES_USADOS, IPAD_Y_WATCH, ORDEN_MODELOS, precioExacto, textoBateria, type EquipoApple } from "@/lib/data/iphonesUsados";
 import { ANDROID_NUEVOS, ORDEN_MARCAS } from "@/lib/data/androidNuevos";
 import GuiaVentas from "@/components/GuiaVentas";
 
@@ -27,6 +27,12 @@ interface Producto {
 // iPhone usados -1, -2, … · iPad y Apple Watch -501, -502, …
 const CAT_IPHONE = "📱 iPhone Usados";
 const CAT_IPAD_WATCH = "⌚ iPad y Apple Watch";
+// Batería modificada y detalles estéticos: van en el renglón de los precios
+// porque el nombre se corta en dos renglones y podrían no verse.
+const avisosApple = (p: EquipoApple) => {
+  const avisos = [p.bateriaModificada ? "Batería modificada" : null, p.observacion].filter(Boolean);
+  return avisos.length ? `⚠️ ${avisos.join(" · ")} · ` : "";
+};
 const panelApple = (lista: EquipoApple[], categoria: string, base: number): Producto[] =>
   lista
     .filter((p) => p.disponible)
@@ -36,9 +42,8 @@ const panelApple = (lista: EquipoApple[], categoria: string, base: number): Prod
       nombre: [
         `${p.modelo} ${p.capacidad} ${p.color}`,
         textoBateria(p),
-        p.conCaja ? "Con caja" : null,
+        p.conCaja ? "Con caja" : "Sin caja",
         p.garantia === "oficial" ? "Garantía oficial" : null,
-        p.observacion ? `⚠️ ${p.observacion}` : null,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -46,7 +51,11 @@ const panelApple = (lista: EquipoApple[], categoria: string, base: number): Prod
       imagen_url: "",
       foto: p.foto,
       historia: `/api/historia-iphone/${p.id}`,
-      linea: `${p.ingresando ? "🕒 Ingresando · " : ""}Contado ${formatearPrecio(p.contado)} · Entrega ${formatearPrecio(p.entrega)}`,
+      linea: `${p.ingresando ? "🕒 Ingresando · " : ""}${avisosApple(p)}${
+        p.transferencia
+          ? `Efectivo ${precioExacto(p.contado)} · Transferencia ${precioExacto(p.transferencia)}`
+          : `Contado ${precioExacto(p.contado)}`
+      } · Entrega ${precioExacto(p.entrega)}`,
     }));
 const IPHONES_PANEL = panelApple(IPHONES_USADOS, CAT_IPHONE, 1);
 const IPAD_WATCH_PANEL = panelApple(IPAD_Y_WATCH, CAT_IPAD_WATCH, 501);
